@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Плавающие слова</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: url('https://i.postimg.cc/nLqktbQm/task-01kmt0fc41fr2rqg3gbcxm5xpf-1774694427-img-0.webp') no-repeat center center/cover;
+}
+
+#game {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+.word {
+  position: absolute;
+  font-size: 24px;
+  font-weight: bold;
+  color: #222;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: transform 5s linear; /* МЕДЛЕННЕЕ */
+}
+
+.word.correct {
+  color: #2ecc71;
+  transform: scale(1.2);
+}
+
+#inputBox {
+  position: absolute;
+  bottom: 10px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+}
+
+#cat {
+  width: 150px;
+}
+
+input {
+  padding: 12px;
+  font-size: 20px;
+}
+
+button {
+  padding: 12px 18px;
+  font-size: 18px;
+  cursor: pointer;
+  border-radius: 8px;
+  border: none;
+  background: #3498db;
+  color: white;
+}
+
+#wow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  font-size: 80px;
+  font-weight: bold;
+  color: white;
+  background: rgba(0,0,0,0.6);
+  z-index: 999;
+}
+
+.confetti {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  top: -10px;
+  animation: fall linear forwards;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(100vh) rotate(720deg);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="inputBox">
+  <img id="cat" src="https://i.postimg.cc/GpDMhTVS/lpplplp.png">
+  <input type="text" id="input" placeholder="Type word..." autofocus>
+  <button id="okBtn">OK</button>
+</div>
+
+<div id="wow">WOW! AMAZING!</div>
+
+<script>
+const words = [
+  'caviar','famous','compete','competition','support','success'
+];
+
+let activeWords = [...words]; // ещё не угаданные
+let onScreen = []; // уже на экране
+
+const game = document.getElementById('game');
+const input = document.getElementById('input');
+
+function spawnWord() {
+  if (activeWords.length === 0) return;
+
+  // берём слово, которого ещё НЕТ на экране
+  const available = activeWords.filter(w => !onScreen.includes(w));
+  if (available.length === 0) return;
+
+  const wordText = available[Math.floor(Math.random() * available.length)];
+  onScreen.push(wordText);
+
+  const word = document.createElement('div');
+  word.className = 'word';
+
+  const img = document.createElement('img');
+  img.src = 'https://i.postimg.cc/J7xpnLYj/1.png';
+
+  const size = Math.random() * 30 + 50;
+  img.style.width = size + 'px';
+
+  const text = document.createElement('span');
+  text.textContent = wordText;
+
+  word.appendChild(img);
+  word.appendChild(text);
+
+  word.style.left = '0px';
+  word.style.top = '0px';
+  word.dataset.word = wordText;
+
+  game.appendChild(word);
+  moveWord(word);
+}
+
+function moveWord(word) {
+  let prevX = 0;
+  let prevY = 0;
+
+  function animate() {
+    if (!document.body.contains(word)) return;
+
+    const maxX = window.innerWidth - 120;
+    const maxY = window.innerHeight - 120;
+
+    const x = Math.random() * maxX;
+    const y = Math.random() * maxY;
+
+    const dx = x - prevX;
+    const dy = y - prevY;
+    const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+    word.style.transform = `translate(${x}px, ${y}px) rotate(${angle}deg)`;
+
+    prevX = x;
+    prevY = y;
+
+    setTimeout(animate, 5000); // МЕДЛЕННЕЕ
+  }
+  animate();
+}
+
+function showConfetti() {
+  for (let i = 0; i < 120; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = `hsl(${Math.random()*360},100%,50%)`;
+    c.style.animationDuration = (Math.random()*2+2)+'s';
+    document.body.appendChild(c);
+
+    setTimeout(() => c.remove(), 4000);
+  }
+}
+
+function checkWin() {
+  if (activeWords.length === 0) {
+    document.getElementById('wow').style.display = 'flex';
+    showConfetti();
+  }
+}
+
+function submitWord() {
+  const val = input.value.trim().toLowerCase();
+  const elements = document.querySelectorAll('.word');
+
+  elements.forEach(el => {
+    if (el.dataset.word === val) {
+      el.classList.add('correct');
+
+      setTimeout(() => {
+        if (game.contains(el)) game.removeChild(el);
+      }, 200);
+
+      // удаляем слово из списков
+      activeWords = activeWords.filter(w => w !== val);
+      onScreen = onScreen.filter(w => w !== val);
+    }
+  });
+
+  input.value = '';
+  checkWin();
+}
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitWord();
+});
+
+document.getElementById('okBtn').addEventListener('click', submitWord);
+
+setInterval(() => {
+  const currentWords = document.querySelectorAll('.word').length;
+  if (currentWords < 6) {
+    spawnWord();
+  }
+}, 2000);
+</script>
+
+</body>
+</html>
